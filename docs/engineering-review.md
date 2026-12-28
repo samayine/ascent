@@ -27,12 +27,24 @@ The original dashboard calculated its totals from at most 50 postings. The works
 - Candidates can withdraw from applied, reviewed or shortlisted. The unique candidate and job pair stays in place. Withdrawal removes that application from employer lists, counts and résumé authorization. Another submission sharing that PDF can still grant access. Previously downloaded copies remain outside the portal’s control.
 - Candidate tabs, filters and the expanded job survive a reload. Applications, bookmarks and profile data load independently. Profile completion measures four optional fields and has no effect on eligibility. The tracker filters the full personal history in the browser. Revisit pagination if individual histories grow large.
 
+## Session review
+
+The web app holds its access token in memory and restores a session through an HTTP-only cookie. Requests in one tab share a renewal. Where supported, [Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) serialize cookie changes across tabs on the same origin. Sign-in and sign-out signal other open tabs to clear their account state without broadcasting any credentials. Before retrying an authenticated request, the client checks the refreshed account against the original user. A failed sign-out remains visible and can be retried.
+
+The API stores refresh token digests. Rotation and logout lock the same user row and revoke only the affected sign-in family. The [session tests](../backend/tests/test_sessions.py) check concurrent renewal, replay and logout against PostgreSQL. See [RFC 9700 §4.14.2](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2) for the rotation model. The [browser suite](../frontend/tests/auth.spec.ts) uses HTTP fixtures.
+
 ## Remaining decisions before a public deployment
 
-1. **Account lifecycle.** Audit existing admin and former demo accounts, rotate any shared signing key and test both real OAuth providers. The SPA still keeps its access token in local storage. Define revocation and renewal behavior before adding persistent sessions.
+1. **Account lifecycle.** Audit existing admin and former demo accounts, rotate any shared signing key and test both real OAuth providers. Define an absolute session lifetime and a cleanup schedule for expired refresh records.
 2. **Document operations.** File size and signature checks do not scan a PDF for malicious content. Add quarantine, scanning, retention and cleanup for abandoned files before handling real applicant documents. Move to shared private storage if the API runs on multiple hosts.
 3. **Employer scale.** Measure query plans with realistic data before adding full-text search infrastructure. Redact candidate search terms from request logs before using real data.
 4. **Product commitments.** Review the existing terms and privacy text against actual deployment practices. The dashboard reflects updates after a refresh. Email notifications are outside the current workflow.
+
+## Delivery order
+
+1. [M7 · Release confidence](https://github.com/samayine/ascent/milestone/1) starts with [a real browser-to-database hiring journey](https://github.com/samayine/ascent/issues/1), then covers session retention and concurrent account creation.
+2. [M8 · Private document lifecycle](https://github.com/samayine/ascent/milestone/2) introduces scanning before cleanup so the same inventory can track both safety and ownership.
+3. [M9 · Accessible portfolio launch](https://github.com/samayine/ascent/milestone/3) covers keyboard and mobile workflows, deployment checks and a reproducible demo using synthetic data.
 
 ## Design references
 
