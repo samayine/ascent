@@ -2,9 +2,9 @@
 
 Ascent helps candidates find jobs and track applications. Employers publish openings, review submitted résumés and manage hiring decisions. Both sides see the same application status.
 
-[Local setup](#local-setup) · [Application architecture](docs/architecture.md) · [API guide](backend/README.md) · [Web app guide](frontend/README.md)
+[Local setup](#local-setup) · [Screenshots](docs/screenshots/) · [Application architecture](docs/architecture.md) · [API guide](backend/README.md) · [Web app guide](frontend/README.md)
 
-![Ascent home page with job search and the latest openings](docs/ascent.png)
+![Ascent home page with job search and the latest openings](docs/screenshots/desktop/home.png)
 
 ## For candidates
 
@@ -12,7 +12,7 @@ Search by title, company or location. Filter by job type and remote availability
 
 Expand an application to see its status history, cover letter and submitted résumé. Replacing your default résumé affects future applications only. You can withdraw an application while its status is **Applied**, **Reviewed** or **Shortlisted**. Withdrawal is permanent for that posting.
 
-[Application tracker](docs/tracker.png) · [Mobile timeline](docs/tracker-mobile.png)
+[Application tracker](docs/screenshots/desktop/applications.png) · [Mobile timeline](docs/screenshots/mobile/timeline.png)
 
 ## For employers
 
@@ -20,7 +20,7 @@ Create a company profile and publish a job. The hiring overview shows open roles
 
 Closing a posting stops new applications. You can continue reviewing existing candidates and reopen the role later.
 
-[Hiring overview](docs/hiring-overview.png) · [Candidate pipeline](docs/candidate-pipeline.png) · [Mobile review](docs/candidate-mobile.png)
+[Hiring overview](docs/screenshots/desktop/hiring-overview.png) · [Candidate pipeline](docs/screenshots/desktop/pipeline.png) · [Mobile review](docs/screenshots/mobile/review.png)
 
 ## Local setup
 
