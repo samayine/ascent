@@ -1,181 +1,266 @@
+"""Populate an isolated local Ascent database with a complete hiring workflow."""
+
 import asyncio
-import logging
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
+from sqlalchemy.engine import URL
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database import async_session_maker
-from app.models.job import Company, Job, JobStatus, JobType
-from app.models.user import User, UserRole
+from app.config import settings
+from app.database import async_session_maker, engine
+from app.models.job import ApplicationChange, ApplicationStatus, Company, Job, JobApplication
+from app.models.user import CandidateProfile, User, UserRole
+from app.services.resumes import resume_path
 from app.utils.security import hash_password
+from sample_data.catalog import APPLICANTS, EMPLOYERS, POSTINGS
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+ASSETS = Path(__file__).parent / "sample_data"
+# A stable ID distinguishes a completed seed from an unrelated account with the same email.
+ALEX_ID = UUID("975137f6-94bc-46bc-8b62-ded9e952684a")
+
+ALEX_APPLICATIONS = [
+    (
+        "Software Engineer",
+        "shortlisted",
+        3,
+        (
+            "At Quarry Street Labs I built a release dashboard that linked failed deployments to service logs. "
+            "I’d love to bring that experience to Relaybase and help engineers find the cause of an alert faster."
+        ),
+    ),
+    (
+        "Web Developer",
+        "reviewed",
+        4,
+        "I built an accessible campus shuttle planner and would love to work on live ferry schedules.",
+    ),
+    (
+        "Platform Intern",
+        "applied",
+        5,
+        "I enjoy turning confusing import errors into clear instructions that people can act on.",
+    ),
+    (
+        "Creative Developer",
+        "accepted",
+        9,
+        "I’d like to make the archive easy to explore with a keyboard or a screen reader.",
+    ),
+    (
+        "Python Developer",
+        "withdrawn",
+        12,
+        "I’ve built validation tools that catch inconsistent records before they reach a reporting dashboard.",
+    ),
+    (
+        "API Developer",
+        "rejected",
+        20,
+        "I worked on an event ingestion API and added regression tests for duplicate deliveries.",
+    ),
+]
+
+# The first applicant is the newest. Older postings include completed decisions.
+PIPELINES = {
+    "Software Engineer": [
+        "applied",
+        "reviewed",
+        "shortlisted",
+        "applied",
+        "reviewed",
+        "applied",
+        "shortlisted",
+        "reviewed",
+        "applied",
+        "rejected",
+        "shortlisted",
+        "reviewed",
+        "applied",
+        "rejected",
+        "accepted",
+        "reviewed",
+    ],
+    "Frontend Engineer": ["applied"] * 4 + ["reviewed"] * 2,
+    "Data Science Intern": ["applied"] * 3 + ["reviewed"] * 3 + ["shortlisted"] * 2,
+    "Technical Writer": ["applied", "reviewed", "shortlisted", "rejected"],
+    "QA Engineer": ["applied"] * 3 + ["reviewed"] * 2 + ["shortlisted", "accepted", "rejected"],
+    "DevOps Intern": ["reviewed", "shortlisted", "accepted", "rejected", "rejected"],
+    "API Developer": ["accepted", "rejected", "rejected", "rejected"],
+}
+
+HISTORY = {
+    "applied": [],
+    "reviewed": ["reviewed"],
+    "shortlisted": ["reviewed", "shortlisted"],
+    "accepted": ["reviewed", "shortlisted", "accepted"],
+    "rejected": ["reviewed", "rejected"],
+    "withdrawn": ["withdrawn"],
+}
 
 
-async def seed_database():
-    async with async_session_maker() as session:
-        logger.info("Loading local sample data.")
+def local_database(url: URL) -> bool:
+    if "host" in url.query:
+        socket = url.query["host"]
+        return url.host is None and isinstance(socket, str) and socket.startswith("/")
+    return url.host in ("localhost", "127.0.0.1", "::1")
 
-        candidate_email = "candidate@example.com"
-        result = await session.execute(select(User).where(User.email == candidate_email))
-        candidate = result.scalar_one_or_none()
 
-        if not candidate:
-            logger.info("Creating candidate user...")
-            candidate = User(
-                email=candidate_email,
-                hashed_password=hash_password("password123"),
-                first_name="Alex",
-                last_name="Morgan",
-                role=UserRole.CANDIDATE,
-                is_active=True,
-            )
-            session.add(candidate)
-            await session.commit()
-            await session.refresh(candidate)
-        else:
-            logger.info("Candidate user already exists.")
+def application(
+    job: Job,
+    candidate: User,
+    stage: str,
+    submitted: datetime,
+    until: datetime,
+    letter: str,
+    resume: str | None = None,
+) -> JobApplication:
+    steps = HISTORY[stage]
+    interval = (until - submitted) / (len(steps) + 1)
+    changes = [
+        ApplicationChange(status=ApplicationStatus(step), changed_at=submitted + interval * i)
+        for i, step in enumerate(steps, 1)
+    ]
+    return JobApplication(
+        job=job,
+        candidate=candidate,
+        status=ApplicationStatus(stage),
+        applied_at=submitted,
+        updated_at=changes[-1].changed_at if changes else submitted,
+        changes=changes,
+        cover_letter=letter,
+        resume_url=resume,
+    )
 
-        employer1_email = "employer1@example.com"
-        result = await session.execute(select(User).where(User.email == employer1_email))
-        employer1 = result.scalar_one_or_none()
-        
-        if not employer1:
-            logger.info("Creating employer 1...")
-            employer1 = User(
-                email=employer1_email,
-                hashed_password=hash_password("password123"),
-                first_name="Nora",
-                last_name="Chen",
-                role=UserRole.EMPLOYER,
-                is_active=True,
-            )
-            session.add(employer1)
-            await session.commit()
-            await session.refresh(employer1)
 
-        employer2_email = "employer2@example.com"
-        result = await session.execute(select(User).where(User.email == employer2_email))
-        employer2 = result.scalar_one_or_none()
-        
-        if not employer2:
-            logger.info("Creating employer 2...")
-            employer2 = User(
-                email=employer2_email,
-                hashed_password=hash_password("password123"),
-                first_name="Elias",
-                last_name="Bekele",
-                role=UserRole.EMPLOYER,
-                is_active=True,
-            )
-            session.add(employer2)
-            await session.commit()
-            await session.refresh(employer2)
+async def populate(db: AsyncSession, files: list[Path]) -> bool:
+    if await db.get(User, ALEX_ID):
+        return False
+    if await db.scalar(select(User.id).limit(1)):
+        raise ValueError("Use an empty local database for sample data. Existing users were left unchanged.")
 
-        result = await session.execute(select(Company).where(Company.name == "Global Tech Corp"))
-        company1 = result.scalar_one_or_none()
-        if not company1:
-            logger.info("Creating Global Tech Corp.")
-            company1 = Company(
-                name="Global Tech Corp",
-                description="We build deployment and monitoring tools for cloud infrastructure.",
-                location="San Francisco, CA",
-                industry="Technology",
-                owner_id=employer1.id
-            )
-            session.add(company1)
-            await session.commit()
-            await session.refresh(company1)
+    now = datetime.now(UTC)
+    joined = now - timedelta(days=60)
+    password = hash_password("password123")
 
-        result = await session.execute(select(Company).where(Company.name == "InnovateHub Startups"))
-        company2 = result.scalar_one_or_none()
-        if not company2:
-            logger.info("Creating InnovateHub Startups.")
-            company2 = Company(
-                name="InnovateHub Startups",
-                description="We build scheduling and collaboration software for distributed teams.",
-                location="Remote",
-                industry="Software",
-                owner_id=employer2.id
-            )
-            session.add(company2)
-            await session.commit()
-            await session.refresh(company2)
+    def account(name: str, email: str, role: UserRole) -> User:
+        first, last = name.split()
+        return User(
+            first_name=first,
+            last_name=last,
+            email=f"{email}@example.com",
+            role=role,
+            hashed_password=password,
+            created_at=joined,
+            updated_at=joined,
+        )
 
-        result = await session.execute(select(Job).where(Job.company_id == company1.id))
-        if not result.scalars().first():
-            logger.info("Adding openings at Global Tech Corp.")
-            jobs1 = [
-                Job(
-                    title="Junior Backend Developer",
-                    description="Join our core API team to build scalable Python microservices.",
-                    requirements="Python, FastAPI, PostgreSQL, Git",
-                    location="San Francisco, CA",
-                    is_remote=False,
-                    job_type=JobType.FULL_TIME,
-                    salary_min=80000,
-                    salary_max=110000,
-                    deadline=datetime.now(UTC) + timedelta(days=30),
-                    status=JobStatus.ACTIVE,
-                    company_id=company1.id,
-                    posted_by=employer1.id,
-                ),
-                Job(
-                    title="Data Science Intern",
-                    description="Analyze deployment data and evaluate models that predict infrastructure demand.",
-                    requirements="Python, Pandas, Scikit-learn, SQL",
-                    location="Remote",
-                    is_remote=True,
-                    job_type=JobType.INTERNSHIP,
-                    salary_min=40000,
-                    salary_max=60000,
-                    deadline=datetime.now(UTC) + timedelta(days=15),
-                    status=JobStatus.ACTIVE,
-                    company_id=company1.id,
-                    posted_by=employer1.id,
-                )
-            ]
-            session.add_all(jobs1)
-            await session.commit()
+    def copy_asset(source: str, path: Path) -> str:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("xb") as target:
+            files.append(path)
+            target.write((ASSETS / source).read_bytes())
+        return f"/uploads/{path.name}"
 
-        result = await session.execute(select(Job).where(Job.company_id == company2.id))
-        if not result.scalars().first():
-            logger.info("Adding openings at InnovateHub Startups.")
-            jobs2 = [
-                Job(
-                    title="Frontend React Engineer",
-                    description="Build accessible scheduling and reporting tools with React and TypeScript.",
-                    requirements="React, TypeScript, Tailwind CSS",
-                    location="New York, NY",
-                    is_remote=True,
-                    job_type=JobType.FULL_TIME,
-                    salary_min=90000,
-                    salary_max=130000,
-                    deadline=datetime.now(UTC) + timedelta(days=45),
-                    status=JobStatus.ACTIVE,
-                    company_id=company2.id,
-                    posted_by=employer2.id,
-                ),
-                Job(
-                    title="Part-time UI/UX Designer",
-                    description="Prototype scheduling workflows in Figma and test them with team leads.",
-                    requirements="Figma, Wireframing, Prototyping",
-                    location="Remote",
-                    is_remote=True,
-                    job_type=JobType.PART_TIME,
-                    salary_min=50000,
-                    salary_max=70000,
-                    deadline=datetime.now(UTC) + timedelta(days=60),
-                    status=JobStatus.ACTIVE,
-                    company_id=company2.id,
-                    posted_by=employer2.id,
-                )
-            ]
-            session.add_all(jobs2)
-            await session.commit()
+    companies = {}
+    for i, (key, employer) in enumerate(EMPLOYERS.items(), 1):
+        owner = account(employer.owner, f"employer{i}", UserRole.EMPLOYER)
+        companies[key] = Company(
+            name=employer.name,
+            owner=owner,
+            location=employer.location,
+            industry=employer.industry,
+            description=employer.description,
+            created_at=joined,
+            logo_url=copy_asset(f"{key}.png", Path(settings.UPLOAD_DIR) / f"{uuid4()}.png"),
+        )
 
-        logger.info("Local sample data is ready. See the README for sign-in details.")
+    jobs = {}
+    for posting in POSTINGS:
+        company = companies[posting.employer]
+        posted = now - timedelta(days=posting.days_open)
+        jobs[posting.title] = Job(
+            title=posting.title,
+            company=company,
+            poster=company.owner,
+            status=posting.status,
+            job_type=posting.kind,
+            location=posting.location,
+            is_remote=posting.location == "Remote",
+            description=posting.description,
+            requirements=posting.requirements,
+            salary_min=posting.salary[0],
+            salary_max=posting.salary[1],
+            created_at=posted,
+            updated_at=posted,
+            deadline=now + timedelta(days=posting.days_left),
+        )
+    db.add_all(jobs.values())
+
+    alex = account("Alex Morgan", "candidate", UserRole.CANDIDATE)
+    alex.id = ALEX_ID
+    resume = copy_asset("alex-morgan.pdf", resume_path(alex.id, f"{uuid4()}.pdf"))
+    alex.profile = CandidateProfile(
+        bio="I build accessible web applications that help people make sense of live data.",
+        education="BS in Computer Science, Cascadia Valley University, 2026",
+        skills="TypeScript, React, Python, FastAPI, PostgreSQL, Playwright",
+        default_resume_url=resume,
+        created_at=joined,
+        updated_at=joined,
+    )
+    alex.saved_jobs = [
+        jobs[title]
+        for title in (
+            "Frontend Engineer",
+            "Backend Developer",
+            "Mobile Engineer",
+            "Data Science Intern",
+            "QA Engineer",
+        )
+    ]
+    for title, stage, days, letter in ALEX_APPLICATIONS:
+        submitted = now - timedelta(days=days, minutes=47)
+        db.add(application(jobs[title], alex, stage, submitted, now, letter, resume))
+
+    candidates = [
+        (account(name, name.lower().replace(" ", "."), UserRole.CANDIDATE), introduction)
+        for name, introduction in APPLICANTS.items()
+    ]
+    for title, stages in PIPELINES.items():
+        job = jobs[title]
+        end = min(now, job.deadline or now)
+        # Leave Alex at the top of the engineering pipeline for side-by-side review.
+        if title == "Software Engineer":
+            end -= timedelta(days=3)
+        spacing = (end - job.created_at) / (len(stages) + 1)
+        for i, stage in enumerate(stages):
+            submitted = end - spacing * (i + 1)
+            candidate, letter = candidates[i]
+            db.add(application(job, candidate, stage, submitted, end, letter))
+        # Vary the applicant pool across postings.
+        candidates = candidates[len(stages) :] + candidates[: len(stages)]
+    await db.flush()
+    return True
+
+
+async def seed_database() -> None:
+    if not local_database(engine.url):
+        raise SystemExit(
+            "Refusing to seed a remote database. Set DATABASE_URL to a local PostgreSQL instance."
+        )
+    files: list[Path] = []
+    try:
+        async with async_session_maker.begin() as db:
+            created = await populate(db, files)
+    except Exception:
+        for path in files:
+            path.unlink(missing_ok=True)
+        raise
+    finally:
+        await engine.dispose()
+    print("Sample data ready." if created else "Sample data already present. No changes made.")
 
 
 if __name__ == "__main__":

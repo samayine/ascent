@@ -58,11 +58,24 @@ Open [Ascent](http://localhost:5173). The default API base is `http://localhost:
 
 ### Optional sample data
 
-Run `uv run python seed.py` from `backend/` against an isolated local database. The script creates fictional companies, jobs and accounts with the shared password `password123`. Keep these accounts out of deployed environments.
+Use a fresh local database for the fictional accounts. From `backend/`, set the connection URL for your local PostgreSQL role, then migrate, seed and start the API in the same shell.
 
-1. Sign in as `candidate@example.com`, open **Data Science Intern** and apply with a sample PDF.
-2. In a private window, sign in as `employer1@example.com`. Open the posting, review the application and shortlist the candidate.
-3. Refresh the candidate dashboard and expand the application to see the decision. The second employer, `employer2@example.com`, manages a separate company.
+```bash
+createdb ascent_demo
+export DATABASE_URL=postgresql+asyncpg://localhost/ascent_demo
+export UPLOAD_DIR=uploads/demo
+uv run alembic upgrade head
+uv run python seed.py
+uv run uvicorn app.main:app --port 8000
+```
+
+The seed creates six companies, 19 postings, 57 applications and a candidate profile with a sample PDF. It accepts loopback hosts and local PostgreSQL sockets only. A repeat run keeps the original dates and any changes you made. If you used the earlier sample data or want fresh deadlines, choose a new database name for both commands.
+
+All sample accounts use `password123`. Keep these accounts on an isolated local instance.
+
+1. Sign in as `candidate@example.com` and expand **Software Engineer** to see Alex Morgan’s application history. The **Data Science Intern** opening is available to try applying with the default résumé.
+2. In a private window, sign in as `employer1@example.com`. Open **Software Engineer** at Relaybase and expand Alex Morgan to review the same submission. You can also shortlist the new internship application.
+3. Refresh the candidate dashboard to see the decision. Sign in as `employer2@example.com` to see Emberline’s separate postings.
 
 ## Development
 
