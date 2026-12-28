@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints, field_validator
 
 from app.models.user import UserRole
 
@@ -13,10 +13,13 @@ class UserBase(BaseModel):
     last_name: str
 
 
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 PublicRole = Literal[UserRole.CANDIDATE, UserRole.EMPLOYER]
 
 
 class UserCreate(UserBase):
+    first_name: Name
+    last_name: Name
     password: str = Field(min_length=8)
     role: PublicRole = UserRole.CANDIDATE
 
@@ -29,8 +32,15 @@ class UserCreate(UserBase):
 
 
 class UserUpdate(BaseModel):
-    first_name: str | None = None
-    last_name: str | None = None
+    first_name: Name | None = None
+    last_name: Name | None = None
+
+    @field_validator("first_name", "last_name")
+    @classmethod
+    def reject_null_name(cls, value: str | None) -> str:
+        if value is None:
+            raise ValueError("Names cannot be cleared")
+        return value
 
 
 class UserRead(UserBase):

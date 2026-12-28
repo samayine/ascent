@@ -27,7 +27,10 @@ def set_refresh_cookie(response: Response, refresh_token: str) -> None:
 
 
 def clear_refresh_cookie(response: Response) -> None:
-    response.delete_cookie(REFRESH_COOKIE, path=REFRESH_COOKIE_PATH)
+    response.delete_cookie(
+        REFRESH_COOKIE, path=REFRESH_COOKIE_PATH, httponly=True,
+        secure=settings.BACKEND_URL.startswith("https:"), samesite="lax",
+    )
 
 
 def _new_session_record(user: User, refresh_token: str, family_id: UUID) -> RefreshSession:
@@ -50,53 +53,50 @@ async def issue_session(
     return access_token, refresh_token
 
 
+async def _lock_session(db: AsyncSession, raw_token: str) -> tuple[User, RefreshSession] | None:
+    # All generations share the user row. Read the token in a second statement
+    # so a concurrent rotation has committed before we check revocation.
+    digest = hash_token(raw_token)
+    user = await db.scalar(
+        select(User).join(RefreshSession)
+        .where(RefreshSession.token_hash == digest).with_for_update(of=User)
+    )
+    if user is None:
+        return None
+    session = await db.scalar(select(RefreshSession).where(RefreshSession.token_hash == digest))
+    return (user, session) if session else None
+
+
+async def _revoke_family(db: AsyncSession, family_id: UUID) -> None:
+    await db.execute(
+        update(RefreshSession)
+        .where(RefreshSession.family_id == family_id, RefreshSession.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    await db.commit()
+
+
 async def rotate_session(db: AsyncSession, raw_token: str) -> tuple[str, str]:
     payload = decode_token(raw_token)
     if not payload or payload.get("type") != "refresh":
         raise UnauthorizedException("Session expired or invalid")
 
-    session_hash = hash_token(raw_token)
-    session = await db.scalar(
-        select(RefreshSession).where(RefreshSession.token_hash == session_hash).with_for_update()
-    )
+    locked = await _lock_session(db, raw_token)
+    if locked is None:
+        raise UnauthorizedException("Session expired or revoked")
+    user, session = locked
     now = datetime.now(UTC)
-    if session is None:
-        raise UnauthorizedException("Session expired or revoked")
-    if session.revoked_at is not None:
-        # Presenting a previously rotated token signals theft; revoke the whole family.
-        await db.execute(
-            update(RefreshSession)
-            .where(RefreshSession.family_id == session.family_id, RefreshSession.revoked_at.is_(None))
-            .values(revoked_at=now)
-        )
-        await db.commit()
-        raise UnauthorizedException("Session expired or revoked")
-    if session.expires_at <= now:
-        session.revoked_at = now
-        await db.commit()
-        raise UnauthorizedException("Session expired or revoked")
-
-    user = await db.get(User, session.user_id)
-    if user is None or not user.is_active:
-        session.revoked_at = now
-        await db.commit()
+    if session.revoked_at is not None or session.expires_at <= now or not user.is_active:
+        await _revoke_family(db, session.family_id)
         raise UnauthorizedException("Session expired or revoked")
 
     session.revoked_at = now
-    claims = {"sub": str(user.id), "role": user.role}
-    access_token = create_access_token(claims)
-    refresh_token = create_refresh_token(claims)
-    db.add(_new_session_record(user, refresh_token, session.family_id))
-    await db.commit()
-    return access_token, refresh_token
+    return await issue_session(db, user, family_id=session.family_id)
 
 
 async def revoke_session(db: AsyncSession, raw_token: str | None) -> None:
-    if not raw_token:
-        return
-    await db.execute(
-        update(RefreshSession)
-        .where(RefreshSession.token_hash == hash_token(raw_token), RefreshSession.revoked_at.is_(None))
-        .values(revoked_at=datetime.now(UTC))
-    )
-    await db.commit()
+    if raw_token:
+        locked = await _lock_session(db, raw_token)
+        if locked:
+            _, session = locked
+            await _revoke_family(db, session.family_id)

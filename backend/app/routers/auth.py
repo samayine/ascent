@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Cookie, Depends, Response, status
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -93,9 +94,14 @@ async def refresh(
         raise UnauthorizedException("Missing refresh session")
     try:
         access_token, next_refresh = await rotate_session(db, refresh_token)
-    except UnauthorizedException:
-        clear_refresh_cookie(response)
-        raise
+    except UnauthorizedException as exc:
+        # FastAPI discards headers on the injected response when an exception is raised.
+        failure = JSONResponse(
+            {"detail": exc.detail}, status_code=exc.status_code,
+            headers={**(exc.headers or {}), "Cache-Control": "no-store"},
+        )
+        clear_refresh_cookie(failure)
+        return failure
     set_refresh_cookie(response, next_refresh)
     response.headers["Cache-Control"] = "no-store"
     return {"access_token": access_token, "token_type": "bearer"}

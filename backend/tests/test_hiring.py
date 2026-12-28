@@ -100,6 +100,25 @@ class HiringTests(unittest.IsolatedAsyncioTestCase):
         mine = await self.client.get("jobs?posted_by_me=true", headers=self.owner)
         self.assertEqual(len(mine.json()), 5)
 
+    async def test_expired_bearer_does_not_return_anonymous_job_details(self):
+        token = create_access_token({"sub": str(self.candidate_id)}, timedelta(minutes=-1))
+        job = f"jobs/{self.job}"
+        expired = await self.client.get(job, headers={"Authorization": f"Bearer {token}"})
+        self.assertEqual(expired.status_code, 401)
+        self.assertEqual((await self.client.get(job)).status_code, 200)
+
+    async def test_account_name_patch_preserves_omitted_fields(self):
+        for value in (None, "", "   "):
+            response = await self.client.patch(
+                "users/me/account", headers=self.candidate, json={"first_name": value}
+            )
+            self.assertEqual(response.status_code, 422)
+        result = await self.client.patch(
+            "users/me/account", headers=self.candidate, json={"first_name": "  Maya  "}
+        )
+        self.assertEqual(result.json()["first_name"], "Maya")
+        self.assertEqual(result.json()["last_name"], "User")
+
     async def test_search_and_bookmarks(self):
         path = f"jobs?keyword={self.key}&sort=salary&limit=1"
         first = await self.client.get(path)

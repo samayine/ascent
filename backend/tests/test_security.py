@@ -71,8 +71,7 @@ class SecurityTests(unittest.IsolatedAsyncioTestCase):
         )
         db = AsyncMock()
         db.add = MagicMock()
-        db.scalar.return_value = active_session
-        db.get.return_value = user
+        db.scalar.side_effect = [user, active_session, user, active_session]
 
         access, rotated = await rotate_session(db, old_token)
         self.assertIsNotNone(decode_token(access))
@@ -113,3 +112,20 @@ class SecurityTests(unittest.IsolatedAsyncioTestCase):
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             res = await client.post("/api/auth/refresh")
             self.assertEqual(res.status_code, 401)
+
+    def test_limiter_sweeps_inactive_clients_and_preserves_longer_windows(self):
+        with patch("app.utils.rate_limit.monotonic", side_effect=[0, 0, 61, 61]):
+            limiter.check("short", 1, 60)
+            limiter.check("long", 1, 120)
+            limiter.check("other", 1, 60)
+            self.assertNotIn("short", limiter._hits)
+            self.assertEqual(limiter.check("long", 1, 120), 59)
+
+    async def test_invalid_cookie_is_cleared_on_the_actual_error_response(self):
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/api/auth/refresh", headers={"Cookie": "refresh_token=invalid"})
+        self.assertEqual(response.status_code, 401)
+        self.assertIn("Max-Age=0", response.headers["set-cookie"])
+        self.assertIn("Path=/api/auth", response.headers["set-cookie"])
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertEqual(response.headers["www-authenticate"], "Bearer")

@@ -35,7 +35,5 @@ async def get_optional_current_user(
 ) -> User | None:
     if not token:
         return None
-    try:
-        return await get_current_user(token, db)
-    except UnauthorizedException:
-        return None
+    # An expired bearer must trigger renewal before returning personalized job data.
+    return await get_current_user(token, db)

@@ -16,25 +16,31 @@ class SlidingWindowLimiter:
     """
 
     def __init__(self) -> None:
-        self._hits: dict[str, deque[float]] = {}
+        self._hits: dict[str, tuple[deque[float], float]] = {}
+        self._next_sweep = 0.0
         self._lock = Lock()
 
     def check(self, key: str, limit: int, window_seconds: int) -> int | None:
         """Record a request and return Retry-After seconds when over limit."""
-        now = monotonic()
-        cutoff = now - window_seconds
         with self._lock:
-            bucket = self._hits.setdefault(key, deque())
+            now = monotonic()
+            cutoff = now - window_seconds
+            if now >= self._next_sweep:
+                self._hits = {k: entry for k, entry in self._hits.items() if entry[1] > now}
+                self._next_sweep = now + 60
+            bucket, _ = self._hits.get(key, (deque(), 0.0))
             while bucket and bucket[0] <= cutoff:
                 bucket.popleft()
             if len(bucket) >= limit:
                 return max(1, ceil(bucket[0] + window_seconds - now))
             bucket.append(now)
+            self._hits[key] = (bucket, now + window_seconds)
             return None
 
     def reset(self) -> None:
         with self._lock:
             self._hits.clear()
+            self._next_sweep = 0.0
 
 
 limiter = SlidingWindowLimiter()
