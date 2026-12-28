@@ -1,28 +1,10 @@
 export const API_URL = (import.meta.env.VITE_API_URL || "http://localhost:8000/api").replace(/\/$/, "")
 
-const NO_REFRESH_PATHS = new Set([
-  "/auth/login",
-  "/auth/register",
-  "/auth/refresh",
-  "/auth/logout",
-  "/auth/oauth/session",
-])
+type RefreshHandler = (expiredToken: string) => Promise<string | null>
+let refreshHandler: RefreshHandler | null = null
 
-let refreshHandler: (() => Promise<string | null>) | null = null
-let inFlightRefresh: Promise<string | null> | null = null
-
-export function configureTokenRefresh(handler: (() => Promise<string | null>) | null) {
+export function configureTokenRefresh(handler: RefreshHandler | null) {
   refreshHandler = handler
-}
-
-export function runSingleFlightRefresh(): Promise<string | null> {
-  if (!refreshHandler) return Promise.resolve(null)
-  if (!inFlightRefresh) {
-    inFlightRefresh = refreshHandler().finally(() => {
-      inFlightRefresh = null
-    })
-  }
-  return inFlightRefresh
 }
 
 export class ApiError extends Error {
@@ -57,9 +39,10 @@ export async function request(
     allowRetry &&
     token &&
     refreshHandler &&
-    !NO_REFRESH_PATHS.has(path)
+    !path.startsWith("/auth/") &&
+    !options.signal?.aborted
   ) {
-    const nextToken = await runSingleFlightRefresh()
+    const nextToken = await refreshHandler(token)
     if (nextToken) return request(path, options, nextToken, false)
   }
   if (!response.ok) throw await toApiError(response)

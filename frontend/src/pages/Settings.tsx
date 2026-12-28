@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label"
 import { AlertCircle, CheckCircle2, User, Loader2 } from "lucide-react"
 
 export default function Settings() {
-  const { user, token, refreshSession } = useAuth()
+  const { user, token, updateAccount } = useAuth()
   
   const [firstName, setFirstName] = useState(user?.first_name || "")
   const [lastName, setLastName] = useState(user?.last_name || "")
@@ -25,7 +25,7 @@ export default function Settings() {
     setSuccess(false)
 
     try {
-      await usersApi.updateMyAccount(
+      const account = await usersApi.updateMyAccount(
         {
           first_name: firstName,
           last_name: lastName,
@@ -33,7 +33,9 @@ export default function Settings() {
         token
       )
       
-      await refreshSession()
+      updateAccount(account)
+      setFirstName(account.first_name)
+      setLastName(account.last_name)
 
       setSuccess(true)
       setTimeout(() => setSuccess(false), 3000)
@@ -141,7 +143,7 @@ export default function Settings() {
             </div>
 
             <div className="pt-4 flex justify-end">
-              <Button type="submit" disabled={isLoading || (!firstName && !lastName)}>
+              <Button type="submit" disabled={isLoading || !firstName.trim() || !lastName.trim()}>
                 {isLoading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                 Save Changes
               </Button>

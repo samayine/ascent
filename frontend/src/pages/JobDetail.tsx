@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import { Link, useLocation, useParams } from "react-router-dom"
 import { ArrowLeft, Bookmark, Check, Copy, ExternalLink } from "lucide-react"
 import { jobsApi, applicationsApi, savedJobsApi, uploadsApi, type Job } from "@/api/jobs"
@@ -9,7 +9,9 @@ import { accepting, displayDate, jobTypes, salary } from "@/features/jobs/presen
 
 export default function JobDetail() {
   const { id } = useParams()
-  const { token } = useAuth()
+  const { token, user, isLoading } = useAuth()
+  // Renewing a bearer token must not unmount an open application form.
+  const loadJob = useEffectEvent((jobId: string) => jobsApi.get(jobId, token))
   const [job, setJob] = useState<Job | null>(null)
   const [error, setError] = useState("")
 
@@ -17,11 +19,11 @@ export default function JobDetail() {
     let active = true
     setJob(null)
     setError("")
-    if (id) jobsApi.get(id, token)
+    if (id && !isLoading) loadJob(id)
       .then(result => { if (active) setJob(result) })
       .catch(error => { if (active) setError(error.message) })
     return () => { active = false }
-  }, [id, token])
+  }, [id, user?.id, isLoading])
 
   if (!job) return (
     <div className="mx-auto max-w-5xl px-6 pt-32">

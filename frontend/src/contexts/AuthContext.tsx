@@ -8,8 +8,8 @@ interface AuthContextType {
   login: (data: Credentials) => Promise<void>;
   loginWithToken: (token: string) => Promise<void>;
   register: (data: Registration) => Promise<void>;
-  logout: () => void;
-  refreshSession: () => Promise<void>;
+  logout: () => Promise<void>;
+  updateAccount: (account: User) => void;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);

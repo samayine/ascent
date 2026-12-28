@@ -8,6 +8,21 @@ export default function Navbar() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
+  const [signingOut, setSigningOut] = useState(false)
+  const [logoutFailed, setLogoutFailed] = useState(false)
+
+  async function signOut() {
+    setSigningOut(true)
+    setLogoutFailed(false)
+    try {
+      await logout()
+      navigate("/login", { replace: true })
+    } catch {
+      setLogoutFailed(true)
+    } finally {
+      setSigningOut(false)
+    }
+  }
 
   useEffect(() => {
     setOpen(false)
@@ -34,7 +49,9 @@ export default function Navbar() {
           {!isLoading && (user ? (
             <div className="flex items-center gap-4 md:ml-auto">
               <span className="max-w-32 truncate">{user.first_name}</span>
-              <button onClick={() => { logout(); navigate("/login") }} className="quiet-link flex items-center gap-2"><LogOut size={16} /> Sign out</button>
+              <button disabled={signingOut} onClick={signOut} className="quiet-link flex items-center gap-2">
+                <LogOut size={16} /> {signingOut ? "Signing out…" : "Sign out"}
+              </button>
             </div>
           ) : (
             <div className="flex items-center gap-5 md:ml-auto">
@@ -47,6 +64,9 @@ export default function Navbar() {
           {open ? <X /> : <Menu />}
         </button>
       </div>
+      {user && logoutFailed && <p role="alert" className="bg-card p-3 text-center text-sm text-destructive">
+        Could not sign out. Check your connection and try again.
+      </p>}
     </header>
   )
 }
