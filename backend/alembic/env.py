@@ -1,21 +1,14 @@
 import asyncio
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
+from alembic import context
 from app.config import settings
-
-# Import all models here for Alembic
-from app.models import Base  # noqa: F401
-# Future model imports will go here:
-# from app.models.user import User  # noqa: F401
-# from app.models.job import Job  # noqa: F401
+from app.models import Base
 
 config = context.config
-
-# Override sqlalchemy.url with our settings
 config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
 
 if config.config_file_name is not None:

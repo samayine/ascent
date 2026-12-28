@@ -120,5 +120,5 @@ async def logout(
 
 @router.get("/me", response_model=UserRead)
 async def get_me(current_user: User = Depends(get_current_user)):
-    """Get current logged in user."""
+    """Return the signed-in account."""
     return current_user

@@ -48,8 +48,7 @@ class UserRead(UserBase):
     role: UserRole
     is_active: bool
     created_at: datetime
-    
-    # Allows Pydantic to read data from SQLAlchemy model objects
+
     model_config = ConfigDict(from_attributes=True)
 
 class CandidateProfileBase(BaseModel):

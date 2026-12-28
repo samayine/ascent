@@ -49,11 +49,10 @@ async def create_company(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create a company profile. Only employers can do this."""
+    """Create a company profile for the signed-in employer or administrator."""
     if current_user.role not in (UserRole.EMPLOYER, UserRole.ADMIN):
         raise ForbiddenException(detail="Only employers can create a company profile")
 
-    # Check if employer already has a company
     stmt = select(Company).where(Company.owner_id == current_user.id)
     result = await db.execute(stmt)
     if result.scalar_one_or_none():
@@ -99,7 +98,7 @@ async def list_jobs(
     current_user: User | None = Depends(get_optional_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List active jobs with optional filters."""
+    """List open jobs or filter the signed-in employer’s own postings."""
     q = select(Job).options(selectinload(Job.company))
     if posted_by_me:
         if current_user is None:
@@ -172,11 +171,10 @@ async def create_job(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Post a new job. Employer only."""
+    """Publish a job for a company the caller manages."""
     if current_user.role not in (UserRole.EMPLOYER, UserRole.ADMIN):
         raise ForbiddenException(detail="Only employers can post jobs")
 
-    # Verify employer owns the company
     result = await db.execute(select(Company).where(Company.id == job_in.company_id))
     company = result.scalar_one_or_none()
     if not company:
@@ -199,7 +197,7 @@ async def update_job(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update a job posting. Only the poster or admin can update."""
+    """Update a posting as its owner or an administrator."""
     job = await _get_job_or_404(job_id, db, lock=True)
 
     if job.posted_by != current_user.id and current_user.role != UserRole.ADMIN:
@@ -223,7 +221,7 @@ async def delete_job(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Soft-delete (close) a job. Only poster or admin."""
+    """Close a posting to new applications while retaining its candidate list."""
     job = await _get_job_or_404(job_id, db, lock=True)
 
     if job.posted_by != current_user.id and current_user.role != UserRole.ADMIN:

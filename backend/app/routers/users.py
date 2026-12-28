@@ -18,31 +18,29 @@ from app.utils.exceptions import ForbiddenException
 
 router = APIRouter(prefix="/users", tags=["Users"])
 
+
 @router.patch("/me/account", response_model=UserRead)
 async def update_my_account(
     account_update: UserUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Update basic account details (first name, last name).
-    """
+    """Update the account holder’s first or last name."""
     update_data = account_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(current_user, key, value)
-        
+
     await db.commit()
     await db.refresh(current_user)
     return current_user
+
 
 @router.get("/me/profile", response_model=UserReadWithProfile)
 async def get_my_profile(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
-    """
-    Get the current user's profile.
-    """
+    """Return the account and its candidate profile, if present."""
     result = await db.execute(
         select(User)
         .options(selectinload(User.profile))
@@ -50,6 +48,7 @@ async def get_my_profile(
     )
     user = result.scalar_one()
     return user
+
 
 @router.patch("/me/profile", response_model=CandidateProfileRead)
 async def update_my_profile(
@@ -68,11 +67,11 @@ async def update_my_profile(
     if not profile:
         profile = CandidateProfile(user_id=current_user.id)
         db.add(profile)
-        
+
     update_data = profile_update.model_dump(exclude_unset=True)
     for key, value in update_data.items():
         setattr(profile, key, value)
-        
+
     await db.commit()
     await db.refresh(profile)
     return profile

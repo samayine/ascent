@@ -1,1 +1,9 @@
-Generic single-database configuration.
+Ascent database migrations
+
+Run commands from backend/ with DATABASE_URL set to the target PostgreSQL database.
+
+    uv run alembic current
+    uv run alembic upgrade head
+    uv run alembic check
+
+See backend/README.md for migration prerequisites and recovery guidance.

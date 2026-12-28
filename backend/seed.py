@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 async def seed_database():
     async with async_session_maker() as session:
-        logger.info("Starting database seeding...")
+        logger.info("Loading local sample data.")
 
         candidate_email = "candidate@example.com"
         result = await session.execute(select(User).where(User.email == candidate_email))
@@ -27,7 +27,7 @@ async def seed_database():
                 email=candidate_email,
                 hashed_password=hash_password("password123"),
                 first_name="Alex",
-                last_name="Candidate",
+                last_name="Morgan",
                 role=UserRole.CANDIDATE,
                 is_active=True,
             )
@@ -46,8 +46,8 @@ async def seed_database():
             employer1 = User(
                 email=employer1_email,
                 hashed_password=hash_password("password123"),
-                first_name="Tech",
-                last_name="Recruiter",
+                first_name="Nora",
+                last_name="Chen",
                 role=UserRole.EMPLOYER,
                 is_active=True,
             )
@@ -64,8 +64,8 @@ async def seed_database():
             employer2 = User(
                 email=employer2_email,
                 hashed_password=hash_password("password123"),
-                first_name="Startup",
-                last_name="Founder",
+                first_name="Elias",
+                last_name="Bekele",
                 role=UserRole.EMPLOYER,
                 is_active=True,
             )
@@ -76,11 +76,10 @@ async def seed_database():
         result = await session.execute(select(Company).where(Company.name == "Global Tech Corp"))
         company1 = result.scalar_one_or_none()
         if not company1:
-            logger.info("Creating Company 1...")
+            logger.info("Creating Global Tech Corp.")
             company1 = Company(
                 name="Global Tech Corp",
-                description="Leading provider of cloud infrastructure and AI solutions.",
-                website="https://globaltech.example.com",
+                description="We build deployment and monitoring tools for cloud infrastructure.",
                 location="San Francisco, CA",
                 industry="Technology",
                 owner_id=employer1.id
@@ -92,11 +91,10 @@ async def seed_database():
         result = await session.execute(select(Company).where(Company.name == "InnovateHub Startups"))
         company2 = result.scalar_one_or_none()
         if not company2:
-            logger.info("Creating Company 2...")
+            logger.info("Creating InnovateHub Startups.")
             company2 = Company(
                 name="InnovateHub Startups",
-                description="Fast-growing startup building the future of work.",
-                website="https://innovatehub.example.com",
+                description="We build scheduling and collaboration software for distributed teams.",
                 location="Remote",
                 industry="Software",
                 owner_id=employer2.id
@@ -107,7 +105,7 @@ async def seed_database():
 
         result = await session.execute(select(Job).where(Job.company_id == company1.id))
         if not result.scalars().first():
-            logger.info("Seeding jobs for Company 1...")
+            logger.info("Adding openings at Global Tech Corp.")
             jobs1 = [
                 Job(
                     title="Junior Backend Developer",
@@ -125,7 +123,7 @@ async def seed_database():
                 ),
                 Job(
                     title="Data Science Intern",
-                    description="Summer internship working on predictive models.",
+                    description="Analyze deployment data and evaluate models that predict infrastructure demand.",
                     requirements="Python, Pandas, Scikit-learn, SQL",
                     location="Remote",
                     is_remote=True,
@@ -143,11 +141,11 @@ async def seed_database():
 
         result = await session.execute(select(Job).where(Job.company_id == company2.id))
         if not result.scalars().first():
-            logger.info("Seeding jobs for Company 2...")
+            logger.info("Adding openings at InnovateHub Startups.")
             jobs2 = [
                 Job(
                     title="Frontend React Engineer",
-                    description="Help us build beautiful, responsive user interfaces.",
+                    description="Build accessible scheduling and reporting tools with React and TypeScript.",
                     requirements="React, TypeScript, Tailwind CSS",
                     location="New York, NY",
                     is_remote=True,
@@ -161,7 +159,7 @@ async def seed_database():
                 ),
                 Job(
                     title="Part-time UI/UX Designer",
-                    description="We need an eye for design to help improve our user journeys.",
+                    description="Prototype scheduling workflows in Figma and test them with team leads.",
                     requirements="Figma, Wireframing, Prototyping",
                     location="Remote",
                     is_remote=True,
@@ -177,11 +175,7 @@ async def seed_database():
             session.add_all(jobs2)
             await session.commit()
 
-        logger.info("Database seeding completed.")
-        logger.info("Seeded accounts (local development only):")
-        logger.info("  Candidate: candidate@example.com / password123")
-        logger.info("  Employer1: employer1@example.com / password123")
-        logger.info("  Employer2: employer2@example.com / password123")
+        logger.info("Local sample data is ready. See the README for sign-in details.")
 
 
 if __name__ == "__main__":
