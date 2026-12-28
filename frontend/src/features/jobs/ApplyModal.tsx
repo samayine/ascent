@@ -48,10 +48,9 @@ export function ApplyModal({
         <h2 id="apply-title" className="text-xl font-semibold">Apply for {jobTitle}</h2>
         <p className="text-sm text-muted-foreground">{companyName}</p>
         <div className="space-y-5 mt-6">
-          {/* Resume */}
           <div>
             <label className="block text-label-md font-semibold text-foreground mb-2">
-              Resume (PDF) <span className="text-status-rejected">*</span>
+              Résumé (PDF) <span className="text-status-rejected">*</span>
             </label>
 
             {defaultResumeUrl && (
@@ -63,7 +62,7 @@ export function ApplyModal({
                     onChange={(e) => setUseDefaultResume(e.target.checked)}
                     className="w-4 h-4 rounded border-border accent-primary"
                   />
-                  Use my default profile resume
+                  Use my default résumé
                 </label>
               </div>
             )}
@@ -72,7 +71,7 @@ export function ApplyModal({
               <label className="flex items-center gap-3 px-4 py-3 rounded-xl focus-within:ring-2 border border-dashed border-border/30 bg-[hsl(var(--surface-lowest))] cursor-pointer hover:border-primary/40 transition-colors">
                 <Upload className="w-5 h-5 text-muted-foreground" />
                 <span className="text-body-sm text-muted-foreground">
-                  {resumeFile ? resumeFile.name : "Choose a PDF file..."}
+                  {resumeFile ? resumeFile.name : "Choose a PDF file"}
                 </span>
                 <input
                   type="file"
@@ -84,7 +83,6 @@ export function ApplyModal({
             )}
           </div>
 
-          {/* Cover Letter */}
           <div>
             <label htmlFor="cover-letter" className="block text-label-md font-semibold text-foreground mb-2">
               Cover Letter <span className="text-muted-foreground font-normal">(optional)</span>

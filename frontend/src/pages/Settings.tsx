@@ -53,7 +53,7 @@ export default function Settings() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold tracking-tight">Account Settings</h1>
         <p className="text-muted-foreground mt-2">
-          Update your basic profile information and preferences.
+          Edit your name and review your sign-in details.
         </p>
       </div>
 
@@ -64,8 +64,8 @@ export default function Settings() {
             {lastName.charAt(0) || user.last_name.charAt(0)}
           </div>
           <div>
-            <h2 className="text-xl font-semibold">Public Profile</h2>
-            <p className="text-sm text-muted-foreground">This information will be displayed to other users.</p>
+            <h2 className="text-xl font-semibold">Account details</h2>
+            <p className="text-sm text-muted-foreground">Your name identifies your account on Ascent.</p>
           </div>
         </div>
 

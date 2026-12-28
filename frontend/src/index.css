@@ -5,7 +5,7 @@
 
 @layer base {
   :root {
-    /* Light mode - clean slate */
+    /* Light palette */
     --background: 220 20% 97%;
     --foreground: 222 47% 11%;
 

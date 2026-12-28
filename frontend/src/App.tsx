@@ -54,7 +54,7 @@ export default function App() {
                 }
               />
 
-              {/* Protected — employers only */}
+              {/* Employers and administrators */}
               <Route
                 path="/post-job"
                 element={
@@ -72,7 +72,6 @@ export default function App() {
                 }
               />
 
-              {/* 404 Catch-All */}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>

@@ -1,53 +1,47 @@
+import ServiceContact from "@/components/ServiceContact"
+
 export default function PrivacyPolicy() {
   const sections = [
     {
-      title: "1. Information We Collect",
+      title: "1. Accounts and Sign-In",
       subsections: [
         {
-          heading: "Information You Provide",
-          text: "When you register for an account, we collect your name, email address, password, and role (candidate or employer). Candidates may additionally provide education, skills, a résumé, and profile details. Employers may provide company name, industry, and contact information.",
+          heading: "Account information",
+          text: "Ascent stores your name, email address and account type. Passwords are stored as hashes. If you sign in with Google or GitHub, Ascent uses your name and verified email address to find or create your account.",
         },
         {
-          heading: "Information We Collect Automatically",
-          text: "When you use our Platform, we automatically collect certain information, including your IP address, browser type, operating system, referring URLs, and pages visited. This information helps us improve your experience and maintain the security of the Platform.",
-        },
-        {
-          heading: "Cookies and Tracking Technologies",
-          text: "We use cookies and similar tracking technologies to maintain your session, remember your preferences, and analyze usage patterns. You can control cookie settings through your browser, though disabling cookies may affect Platform functionality.",
+          heading: "Sessions and requests",
+          text: "Ascent uses cookies to complete sign-in and renew your session. Blocking cookies can prevent these features from working. The service uses your IP address to limit repeated requests. Server logs may include request URLs and search terms.",
         },
       ],
     },
     {
-      title: "2. How We Use Your Information",
+      title: "2. Profiles and Job Postings",
       subsections: [
         {
-          heading: "Core Service Delivery",
-          text: "We use your information to create and maintain your account, facilitate job applications between candidates and employers, send service-related notifications, and provide customer support.",
+          heading: "Candidates",
+          text: "Your saved jobs, bio, education and skills stay in your workspace. You can choose a default résumé for future applications. Replacing it leaves previously submitted documents unchanged.",
         },
         {
-          heading: "Improvements and Analytics",
-          text: "We analyze usage data in aggregate to improve our Platform features, understand user behavior, and develop new services. We do not sell individual usage data to third parties.",
-        },
-        {
-          heading: "Communications",
-          text: "With your consent, we may send you newsletters, career tips, and promotional communications. You may opt out of marketing emails at any time by clicking the unsubscribe link included in each message.",
+          heading: "Employers",
+          text: "Company profiles and published job listings are public. Details you provide can include your company’s name, logo, location, industry, website and description.",
         },
       ],
     },
     {
-      title: "3. How We Share Your Information",
+      title: "3. Applications and Access",
       subsections: [
         {
-          heading: "With Employers",
-          text: "When you apply for a job, your profile and resume are shared with the employer who posted the listing. By applying, you consent to this sharing. You may withdraw an application at any time from your dashboard.",
+          heading: "What an Employer Sees",
+          text: "When you apply, the employer who posted the job can see your name, email address, application date, status and the documents you submit. Administrators can access applications and submitted documents to manage the service.",
         },
         {
-          heading: "Service Providers",
-          text: "We share your information with trusted third-party service providers who assist us in operating the Platform, including cloud hosting, analytics, and email delivery. These providers are contractually obligated to protect your data.",
+          heading: "Withdrawal",
+          text: "You can withdraw an application when its status is Applied, Reviewed or Shortlisted. It stays in your history and leaves the employer’s candidate list. A résumé may still be available through another application. Withdrawal cannot recall files an employer has already downloaded.",
         },
         {
           heading: "Legal Requirements",
-          text: "We may disclose your information if required to do so by law, in response to valid legal process, or to protect the rights, property, or safety of Ascent, our users, or the public.",
+          text: "We may disclose your information when required by law or to protect the rights, property or safety of Ascent, its users or the public.",
         },
       ],
     },
@@ -56,7 +50,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Security Measures",
-          text: "We implement industry-standard security measures including encrypted data transmission (TLS), hashed password storage, and access controls. However, no method of transmission over the internet is 100% secure.",
+          text: "Ascent checks account permissions before serving a résumé. Employer access depends on a matching application for a job they manage. Company logos are publicly accessible.",
         },
         {
           heading: "Breach Notification",
@@ -69,11 +63,11 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Access and Correction",
-          text: "You may access and update your personal information at any time through your account settings. If you believe any information we hold is inaccurate, you may request a correction.",
+          text: "You can change your name in Settings. Candidates can edit their profile and default résumé from the dashboard. Contact the site operator to request other corrections.",
         },
         {
           heading: "Data Deletion",
-          text: "You may request deletion of your account and associated personal data by contacting us at privacy@ascent.example. Note that some data may be retained for legal compliance or to resolve disputes.",
+          text: "Contact the site operator to request deletion of your account and associated data. Some records may need to be retained for legal compliance or to resolve disputes.",
         },
         {
           heading: "Data Portability",
@@ -86,7 +80,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Retention Periods",
-          text: "We retain your personal data for as long as your account is active, or as needed to provide you with services. After account deletion, we may retain certain data for up to 12 months for legal and operational purposes before permanent deletion.",
+          text: "Ascent keeps application history and submitted documents so you can review past submissions. Removing a default résumé or withdrawing an application does not delete the stored file. Contact the site operator for retention periods and deletion requests.",
         },
       ],
     },
@@ -95,7 +89,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "External Sites",
-          text: "The Platform may contain links to third-party websites. We are not responsible for the privacy practices or content of those sites. We encourage you to review the privacy policies of any external sites you visit.",
+          text: "Ascent may contain links to third-party websites. We are not responsible for the privacy practices or content of those sites. We encourage you to review the privacy policies of any external sites you visit.",
         },
       ],
     },
@@ -104,7 +98,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Age Restriction",
-          text: "Our Platform is not intended for use by individuals under the age of 16. We do not knowingly collect personal information from children under 16. If we become aware that a child has provided us with personal information, we will delete it promptly.",
+          text: "Ascent is intended for people aged 16 and older. We do not knowingly collect personal information from children under 16. If we become aware that a child has provided us with personal information, we will delete it promptly.",
         },
       ],
     },
@@ -113,16 +107,7 @@ export default function PrivacyPolicy() {
       subsections: [
         {
           heading: "Policy Updates",
-          text: "We may update this Privacy Policy from time to time. We will notify you of significant changes by emailing you or by prominently posting a notice on the Platform. Your continued use of the Platform after changes take effect constitutes acceptance of the updated policy.",
-        },
-      ],
-    },
-    {
-      title: "10. Contact Us",
-      subsections: [
-        {
-          heading: "Privacy Inquiries",
-          text: "If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact our Privacy Team at privacy@ascent.example. We will respond to all inquiries within 5 business days.",
+          text: "We publish changes to this policy here and update the date at the top of the page. We will post a notice on Ascent for significant changes.",
         },
       ],
     },
@@ -137,10 +122,10 @@ export default function PrivacyPolicy() {
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-foreground mb-3">Privacy Policy</h1>
           <p className="text-muted-foreground">
-            Last updated: <span className="font-medium text-foreground">August 15, 2026</span>
+            Updated <time dateTime="2026-12-28" className="font-medium text-foreground">December 28, 2026</time>
           </p>
           <p className="mt-4 text-muted-foreground leading-relaxed max-w-2xl">
-            Your privacy matters to us. This Privacy Policy explains what information we collect, how we use it, and the choices you have regarding your data.
+            Learn what Ascent stores, what employers see when you apply and how to manage your information.
           </p>
         </div>
       </div>
@@ -151,8 +136,7 @@ export default function PrivacyPolicy() {
           <ol className="grid sm:grid-cols-2 gap-x-8 gap-y-2">
             {sections.map((s, i) => (
               <li key={i} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                <span className="font-medium text-foreground/60 mr-2">{i + 1}.</span>
-                {s.title.replace(/^\d+\.\s/, "")}
+                <a href={`#section-${i + 1}`} className="hover:underline">{s.title}</a>
               </li>
             ))}
           </ol>
@@ -161,8 +145,8 @@ export default function PrivacyPolicy() {
 
       <div className="container mx-auto px-4 py-16 max-w-3xl">
         <div className="space-y-12">
-          {sections.map((section) => (
-            <div key={section.title}>
+          {sections.map((section, i) => (
+            <section key={section.title} id={`section-${i + 1}`} className="scroll-mt-24">
               <h2 className="text-xl font-semibold text-foreground mb-6">{section.title}</h2>
               <div className="space-y-6">
                 {section.subsections.map((sub) => (
@@ -173,19 +157,11 @@ export default function PrivacyPolicy() {
                 ))}
               </div>
               <div className="mt-8 border-b border-border/50" />
-            </div>
+            </section>
           ))}
         </div>
 
-        <div className="mt-12 p-6 rounded-2xl bg-muted/50 border border-border">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            This Privacy Policy is effective as of August 15, 2026. For privacy-related inquiries, contact{" "}
-            <a href="mailto:privacy@ascent.example" className="text-foreground underline underline-offset-4 hover:text-primary transition-colors">
-              privacy@ascent.example
-            </a>
-            .
-          </p>
-        </div>
+        <ServiceContact />
       </div>
     </div>
   )

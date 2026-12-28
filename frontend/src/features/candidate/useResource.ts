@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-// Each section can fail or refresh independently of the other two.
+// A failed request affects only the section that initiated it.
 export function useResource<T>(load: (token: string, signal: AbortSignal) => Promise<T>, token: string) {
   const [data, setData] = useState<T>()
   const [failed, setFailed] = useState(false)

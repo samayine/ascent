@@ -88,3 +88,31 @@ test("candidate can save and submit a résumé, then see the application after r
   await expect(page.getByRole("link", { name: /Track application/ })).toBeVisible()
   await expect(page.getByRole("button", { name: "Apply now" })).toHaveCount(0)
 })
+
+test("the home page links to the latest openings and site policies", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1050 })
+  await page.route("/api/auth/refresh", route => route.fulfill({ status: 401, json: {} }))
+  const openings = [
+    { ...job, title: "Product designer", job_type: "part_time", salary_min: 50000, salary_max: 70000 },
+    { ...job, id: "second", title: "Frontend engineer", company: { name: "Northstar Labs" },
+      job_type: "full_time", salary_min: 90000, salary_max: 130000 },
+    { ...job, id: "third", title: "Data Science Intern", company: { name: "Global Tech Corp" },
+      salary_min: 40000, salary_max: 60000 },
+  ]
+  await page.route("**/api/jobs?*", route => route.fulfill({ json: openings }))
+  await page.goto("/")
+  for (const opening of openings) {
+    await expect(page.getByRole("link", { name: opening.title })).toHaveAttribute("href", `/jobs/${opening.id}`)
+  }
+  await expect(page.getByRole("link", { name: "Create account" })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: test.info().outputPath("ascent.png") })
+
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.getByRole("link", { name: "Privacy", exact: true }).click()
+  await page.getByRole("link", { name: /Applications and Access/ }).click()
+  await expect(page.getByRole("heading", { name: "Withdrawal" })).toBeInViewport()
+  await page.getByRole("link", { name: "Terms", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "Terms of Service" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Contact" })).toBeVisible()
+})

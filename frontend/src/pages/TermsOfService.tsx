@@ -1,3 +1,5 @@
+import ServiceContact from "@/components/ServiceContact"
+
 export default function TermsOfService() {
   const sections = [
     {
@@ -8,7 +10,7 @@ export default function TermsOfService() {
     {
       title: "2. Use of the Platform",
       content:
-        "You may use the Platform solely for lawful purposes and in accordance with these Terms. You agree not to use the Platform in any way that violates any applicable local, national, or international law or regulation; to transmit or procure the sending of any unsolicited communications; or to impersonate any person or entity.",
+        "Use Ascent only for lawful purposes and follow these Terms. Do not send unsolicited communications or impersonate another person or organization.",
     },
     {
       title: "3. Account Registration",
@@ -18,7 +20,7 @@ export default function TermsOfService() {
     {
       title: "4. Candidate Accounts",
       content:
-        "Candidates may create profiles, upload résumés, and apply for job listings posted by employers. By submitting an application, you confirm that all information provided is truthful and accurate. We reserve the right to remove any profile that violates our community guidelines.",
+        "Candidates may create profiles, upload résumés, and apply for job listings posted by employers. By submitting an application, you confirm that all information provided is truthful and accurate. We reserve the right to remove any profile that violates these Terms.",
     },
     {
       title: "5. Employer Accounts",
@@ -50,11 +52,6 @@ export default function TermsOfService() {
       content:
         "We reserve the right to modify these Terms at any time. We will provide notice of significant changes by updating the date at the top of this page. Your continued use of the Platform after any change constitutes your acceptance of the new Terms.",
     },
-    {
-      title: "11. Contact Us",
-      content:
-        "If you have any questions about these Terms, please contact us at legal@ascent.example. We aim to respond to all inquiries within 2–3 business days.",
-    },
   ]
 
   return (
@@ -66,7 +63,7 @@ export default function TermsOfService() {
           </div>
           <h1 className="text-4xl font-bold tracking-tight text-foreground mb-3">Terms of Service</h1>
           <p className="text-muted-foreground">
-            Last updated: <span className="font-medium text-foreground">August 15, 2026</span>
+            Updated <time dateTime="2026-12-28" className="font-medium text-foreground">December 28, 2026</time>
           </p>
           <p className="mt-4 text-muted-foreground leading-relaxed max-w-2xl">
             Please read these Terms of Service carefully before using Ascent. These terms govern your access to and use of our services.
@@ -85,15 +82,7 @@ export default function TermsOfService() {
           ))}
         </div>
 
-        <div className="mt-12 p-6 rounded-2xl bg-muted/50 border border-border">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            By continuing to use Ascent, you acknowledge that you have read, understood, and agree to be bound by these Terms of Service. For questions or concerns, reach out to our team at{" "}
-            <a href="mailto:legal@ascent.example" className="text-foreground underline underline-offset-4 hover:text-primary transition-colors">
-              legal@ascent.example
-            </a>
-            .
-          </p>
-        </div>
+        <ServiceContact />
       </div>
     </div>
   )

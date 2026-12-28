@@ -4,15 +4,10 @@ import type { ReactNode } from "react";
 
 interface Props {
   children: ReactNode;
-  /** If set, only users with this role can access. Others get redirected. */
+  /** Administrators can also open role-specific routes. */
   role?: "candidate" | "employer" | "admin";
 }
 
-/**
- * Wraps a route so only authenticated users can access it.
- * Shows a loading state while auth initialises, then redirects
- * unauthenticated users to /login (preserving the intended destination).
- */
 export default function ProtectedRoute({ children, role }: Props) {
   const { user, isLoading } = useAuth();
   const location = useLocation();

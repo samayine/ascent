@@ -151,7 +151,7 @@ test("refresh during an application preserves the draft after a failed submissio
     id: "design", title: "Designer", status: "active", company: { name: "North" }, has_applied: false,
   } }))
   await page.route("/api/users/me/profile", route => route.fulfill({
-    json: { profile: { default_resume_url: "/uploads/demo.pdf" } },
+    json: { profile: { default_resume_url: "/uploads/00000000-0000-4000-8000-000000000001.pdf" } },
   }))
   await page.route("/api/jobs/design/apply", route => {
     submissions++
