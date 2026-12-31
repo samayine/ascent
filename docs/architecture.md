@@ -33,7 +33,9 @@ The overview, posting list and candidate pipeline use separate queries. Changing
 
 The web app holds its access token in memory and restores a session through an HTTP-only cookie. Requests in one tab share a renewal. Where supported, [Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) serialize cookie changes across tabs on the same origin. Sign-in and sign-out signal other open tabs to clear their account state without broadcasting any credentials. Before retrying an authenticated request, the client checks the refreshed account against the original user. A failed sign-out remains visible and can be retried.
 
-The API stores refresh token digests. Rotation and logout lock the same user row and revoke only the affected sign-in family. The [session tests](../backend/tests/test_sessions.py) check concurrent renewal, replay and logout against PostgreSQL. See [RFC 9700 §4.14.2](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2) for the rotation model. The [browser suite](../frontend/tests/auth.spec.ts) uses HTTP fixtures.
+The API stores refresh token digests. Rotation and logout lock the same user row and revoke only the affected sign-in family. The [session tests](../backend/tests/test_sessions.py) check concurrent renewal, replay and logout against PostgreSQL. See [RFC 9700 §4.14.2](https://www.rfc-editor.org/rfc/rfc9700.html#section-4.14.2) for the rotation model.
+
+The [browser session tests](../frontend/tests/auth.spec.ts) use HTTP fixtures to simulate failures and races. The [live hiring workflow](../frontend/README.md#live-hiring-workflow) checks session restoration, file access and sign-out against FastAPI and PostgreSQL in separate candidate and employer browser contexts.
 
 ## Deployment considerations
 

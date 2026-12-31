@@ -20,7 +20,20 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-Playwright starts its own Vite server on port 5194 and supplies API responses from test fixtures. It needs no running database or OAuth credentials. To use installed Google Chrome instead of downloading Chromium, run `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`.
+`npm run test:e2e` starts Vite on port 5194 and supplies API responses from test fixtures. It needs no running database or OAuth credentials. To use installed Google Chrome for either suite, prefix the command with `PLAYWRIGHT_CHANNEL=chrome`.
+
+### Live hiring workflow
+
+Run the [hiring test](live/hiring.spec.ts) from `frontend/` after installing the web dependencies and browser above. Use a non-root account with Bash, uv, and PostgreSQL 16 server tools. Set `PG_BIN` to the directory containing `initdb` and `pg_ctl` if `pg_config --bindir` does not locate them.
+
+```bash
+uv sync --locked --project ../backend
+npm run test:live
+```
+
+The runner creates a private PostgreSQL cluster under `/tmp`, applies migrations and loads fictional accounts. FastAPI starts on `127.0.0.1:8095` and Vite on `127.0.0.1:5195`. Keep both ports free. The API uses a temporary signing key and upload directory. It ignores `backend/.env` and inherited credentials.
+
+Two browser sessions save a job, submit and download a PDF, shortlist the candidate and check the timeline after a reload. Each session also checks that signing out survives a reload. CI reports the failing step with traces, screenshots and video disabled. The runner stops the servers and removes the temporary database, uploads and test results on exit.
 
 ## Search behavior
 

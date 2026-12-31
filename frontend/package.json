@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "screenshots": "node scripts/screenshots.mjs",
+    "test:live": "bash scripts/test-live.sh",
     "test:e2e": "playwright test"
   },
   "dependencies": {
