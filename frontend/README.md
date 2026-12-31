@@ -8,6 +8,8 @@ Set `VITE_API_URL` and `VITE_SUPPORT_EMAIL` in `.env.local` for development or i
 
 Use a monitored public inbox and review the data handling and retention text against the deployment before accepting applications. Rebuild the web app after changing these settings.
 
+On Vercel, set the project root to `frontend/`. The [routing configuration](vercel.json) serves the app entry point on direct visits to React Router paths. After deployment, open `/jobs` in a new tab and refresh a listing to verify [deep linking](https://vercel.com/docs/frameworks/frontend/vite#using-vite-to-make-spas).
+
 ## Checks
 
 Run these commands from `frontend/`.
