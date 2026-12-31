@@ -4,6 +4,7 @@ Run commands from `backend/` after [local setup](../README.md#local-setup). The 
 
 ## Configuration
 
+- For Neon, use a direct `postgresql+asyncpg://USER:PASSWORD@HOST/DATABASE?ssl=verify-full` URL. The API and Alembic use Python’s system trust store to verify the certificate and hostname. No shell export is needed with a trusted public certificate. An explicit `PGSSLROOTCERT` environment variable or `~/.postgresql/root.crt` takes precedence. Install the system CA certificates in minimal container images.
 - Use a unique, persistent `SECRET_KEY`. A blank or placeholder key produces an ephemeral key per process. Restarting that process ends existing sessions and multiple workers will not share keys.
 - `CORS_ORIGINS` takes comma-separated origins. `FRONTEND_URL` and `BACKEND_URL` are origins without trailing slashes.
 - Email and password work without OAuth. To enable Google or GitHub, set both provider credentials in [the environment file](.env.example). Register the corresponding callback URL ending in `/api/auth/oauth/google/callback` or `/api/auth/oauth/github/callback`. Use same-site frontend and API hosts for the temporary HTTP-only cookies. Use HTTPS outside local development.
@@ -18,6 +19,8 @@ Login returns a bearer access token and sets an HTTP-only refresh cookie scoped 
 Rate limits apply per client IP and process. Login allows 10 requests per minute, registration 5, refresh 30 and uploads 20. Configure trusted proxy forwarding before deployment. Multiple workers need a shared limiter to enforce one quota.
 
 ## Upgrading existing data
+
+Migrations update the schema. They do not copy listings between branches or run the [local seed](../README.md#optional-sample-data). Changing `backend/.env` affects local processes. To check a deployed catalog, inspect `GET /api/jobs?limit=1` on the API used by the web app. Its `X-Total-Count` header reports the number of open positions.
 
 Run `uv run alembic upgrade head` before accepting applications. Revision `a32b5468d9ce` stops if duplicates exist. At that revision the candidate column still has its original name. Identify affected records before retrying with this query.
 
